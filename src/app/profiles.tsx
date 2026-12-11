@@ -6,7 +6,7 @@ import { haptics } from '@/components/ui/haptics';
 import { Symbol } from '@/components/ui/symbol';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { engine } from '@/features/browser/engine';
-import { reconcileLiveTabs } from '@/features/browser/session';
+import { reconcileLiveTabs, activateTab } from '@/features/browser/session';
 import { ProfileAvatar } from '@/features/profiles/profile-avatar';
 import { clearPrivateSessionData, profileActions, tabActions } from '@/store/actions';
 import { getProfileTabCount, getSearchEngine } from '@/store/selectors';
@@ -28,7 +28,7 @@ export default function ProfilesScreen() {
     profileActions.setActive(profileId);
     const next = appStore.getState().activeTabByProfile[profileId];
     if (next) {
-      engine.setActiveTab(next);
+      activateTab(next);
     }
     reconcileLiveTabs();
     router.back();
@@ -55,7 +55,7 @@ export default function ProfilesScreen() {
             profileActions.setActive(fallback.id);
             const nextTab = appStore.getState().activeTabByProfile[fallback.id];
             if (nextTab) {
-              engine.setActiveTab(nextTab);
+              activateTab(nextTab);
             }
           }
           reconcileLiveTabs();

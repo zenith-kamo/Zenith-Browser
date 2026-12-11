@@ -338,7 +338,7 @@ export const tabActions = {
 
   updateMeta(
     tabId: string,
-    patch: Partial<Pick<BrowserTab, 'title' | 'url' | 'faviconUrl' | 'groupId'>>,
+    patch: Partial<Pick<BrowserTab, 'title' | 'url' | 'faviconUrl' | 'groupId' | 'isSuspended'>>,
   ): void {
     update((state) => {
       for (const tabs of Object.values(state.tabsByProfile)) {
@@ -357,6 +357,9 @@ export const tabActions = {
         }
         if (patch.groupId !== undefined) {
           tab.groupId = patch.groupId;
+        }
+        if (patch.isSuspended !== undefined) {
+          tab.isSuspended = patch.isSuspended;
         }
         break;
       }
@@ -394,6 +397,7 @@ export const tabActions = {
         id: createUUID(),
         profileId,
         lastActiveAt: Date.now(),
+        isSuspended: false,
       };
       state.tabsByProfile[profileId] = [...(state.tabsByProfile[profileId] ?? []), tab];
       state.activeTabByProfile[profileId] = tab.id;

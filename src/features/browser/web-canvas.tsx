@@ -46,8 +46,10 @@ export function WebCanvasMount({ bottomInset, topInset }: Props) {
     );
   }
 
+  // Inactive tabs leave the layout entirely: a fully transparent WKWebView would still
+  // composite, and it would cover the start page drawn on top of it.
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={styles.canvas} pointerEvents="none">
       {mounted.map((tab) => {
         const isActive = tab.id === activeTabId;
         const entity = tabs.find((item) => item.id === tab.id) ?? tab;
@@ -75,13 +77,15 @@ export function WebCanvasMount({ bottomInset, topInset }: Props) {
 }
 
 const styles = StyleSheet.create({
+  canvas: {
+    ...StyleSheet.absoluteFill,
+  },
   activeLayer: {
     ...StyleSheet.absoluteFill,
-    opacity: 1,
   },
   hiddenLayer: {
     ...StyleSheet.absoluteFill,
-    opacity: 0,
+    display: 'none',
   },
   fallback: {
     flex: 1,

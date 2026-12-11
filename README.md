@@ -34,10 +34,12 @@ npx expo run:ios          # Development Build(iOS 17.0+)
 | Web ページの翻訳 | WKWebView は Safari の翻訳ボタン/`Translation` フレームワークの公開 API を持たない(`Translation` はシステム UI 用でサードパーティの WKWebView には提供されない) | 翻訳サービス(`translate.google.com/translate?u=…`)へ現在の URL を渡して表示。オンライン前提である点を UI 上で明示 |
 | ページ内検索の件数表示 | WebKit の `find(_:configuration:completionHandler:)` は「見つかったか」しか返さない | 一致位置への移動・大文字小文字・前後移動は実装し、件数は出さない(根拠のないカウンタは表示しない) |
 | リーダーモード | Safari のリーダー相当の公開 API はない | 注入スクリプトで本文抽出(`<article>` → テキスト密度スコア)し、ネイティブ風の独自ビューで表示 |
+| サイト別 JavaScript | 1 つの WKWebView は生成時にしか JS の可否を決められず、読み込むホストは事前に分からない | `decidePolicyFor navigationAction` で遷移先ホストの例外設定を反映してから読み込みを許可(再読み込み不要でページ単位に適用) |
+| デスクトップ用サイト / ユーザーエージェント | WebKit はページ単位の設定を「再読み込み」では保持する | 設定変更を検知して明示的に再読み込みし、「○○を変更しました。ページを再読み込みします」とトーストで通知 |
 | 広告ブロック | `WKContentRuleList` のみ利用可能 | 内蔵 JSON ルールをコンパイルして適用(プロファイル別に ON/OFF) |
 | 接続情報 / 証明書 | `WKWebView` は `URLSession` の `URLAuthenticationChallenge` を受け取らない | Network.framework で同一ホストへ TLS ハンドシェイクを行い、プロトコル・暗号・証明書チェーン・有効期間を取得して表示 |
 | ファイルアップロード | `WKWebView` は `<input type=file>` で自動的にピッカーを出さない | `WKUIDelegate.runOpenPanelWith` を実装し、`UIDocumentPickerViewController` の選択結果を WebKit に返却 |
-| リンクの長押しメニュー | 既定はプレビュー(ピーク)のみ | `WKUIDelegate` の `contextMenuConfigurationForElement` を差し替え、「新しいタブ / バックグラウンドで開く / コピー / 共有 / マークアップ / ダウンロード / Safari で開く」を提供 |
+| リンクの長押しメニュー | 既定はプレビュー(ピーク)のみ | `WKUIDelegate` の `contextMenuConfigurationForElement` を差し替え、「新しいタブ / バックグラウンドで開く / リンクをコピー / リンクのテキストをコピー / 共有 / ダウンロード / Safari で開く」を提供 |
 | キーボードショートカット | システムのコマンド機構のみ | `ZenithWebView.keyCommands` で `UIKeyCommand` を登録し、イベントを JS へ転送して Safari 互換の動作を実装 |
 | プロファイル分離 | アプリ全体で 1 ストアしか使えない場合は分離できない | プロファイルごとに `WKWebsiteDataStore(forIdentifier:)` を割り当て、Cookie / LocalStorage / IndexedDB / キャッシュを物理的に分離 |
 | プライベートブラウズ | — | `WKWebsiteDataStore.nonPersistent()` + 履歴記録の停止 + 終了時 `wipeTab` |

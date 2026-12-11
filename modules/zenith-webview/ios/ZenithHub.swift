@@ -74,6 +74,7 @@ final class ZenithHub: NSObject, ZenithLogSink, WKScriptMessageHandler, ZenithBr
     let tab = ZenithBrowserTab(tabId: tabId, profileId: profileId, webView: webView)
     tab.logger = self
     tab.javascriptEnabled = options.javascriptEnabled
+    tab.javascriptExceptions = options.javascriptExceptions
     tab.popupsEnabled = options.popupsEnabled
     tab.popupPolicy = options.popupPolicy
     tab.permissionPolicy = options.geolocationPolicy
@@ -111,6 +112,7 @@ final class ZenithHub: NSObject, ZenithLogSink, WKScriptMessageHandler, ZenithBr
     guard previous != options else { return }
     tabOptions[tabId] = options
     tab.javascriptEnabled = options.javascriptEnabled
+    tab.javascriptExceptions = options.javascriptExceptions
     tab.popupsEnabled = options.popupsEnabled
     tab.popupPolicy = options.popupPolicy
     tab.permissionPolicy = options.geolocationPolicy
@@ -120,6 +122,9 @@ final class ZenithHub: NSObject, ZenithLogSink, WKScriptMessageHandler, ZenithBr
     }
     let userAgentChanged = previous.customUserAgent != options.customUserAgent
     let contentModeChanged = previous.desktopMode != options.desktopMode
+    let javascriptChanged =
+      previous.javascriptEnabled != options.javascriptEnabled
+      || previous.javascriptExceptions != options.javascriptExceptions
     if userAgentChanged {
       let agent = options.effectiveUserAgent
       tab.webView.customUserAgent = agent.isEmpty ? nil : agent
@@ -128,10 +133,21 @@ final class ZenithHub: NSObject, ZenithLogSink, WKScriptMessageHandler, ZenithBr
       let mode: WKWebpagePreferences.ContentMode = options.desktopMode ? .desktop : .recommended
       tab.webView.configuration.defaultWebpagePreferences.preferredContentMode = mode
     }
-    if userAgentChanged || contentModeChanged {
-      if tab.webView.url != nil {
-        tab.webView.reload()
-      }
+    var reloadReason: String?
+    if userAgentChanged {
+      reloadReason = "ユーザーエージェントを変更しました。ページを再読み込みします。"
+    } else if contentModeChanged {
+      reloadReason = "表示モードを変更しました。ページを再読み込みします。"
+    } else if javascriptChanged {
+      reloadReason = "JavaScript の設定を変更しました。ページを再読み込みします。"
+    }
+    tab.applyJavascriptPolicy(for: tab.webView.url?.host ?? "")
+    if let reloadReason, let current = tab.webView.url?.absoluteString,
+      !current.lowercased().hasPrefix("about:") {
+      // Explicit reload rather than `reload()`: WebKit keeps the old webpage preferences
+      // for a reload, and the JavaScript decision may have just flipped.
+      tab.load(url: current)
+      emitToast(reloadReason)
     }
     if previous.contentBlocking != options.contentBlocking {
       tab.contentBlocking = options.contentBlocking

@@ -154,12 +154,13 @@ public final class ZenithWebView: ExpoView {
     if let webView = mountedTab?.webView, webView.superview === self, webView.frame != pageFrame {
       webView.frame = pageFrame
     }
-    if !hasPendingLayout {
-      hasPendingLayout = true
-      DispatchQueue.main.async { [weak self] in
-        self?.hasPendingLayout = false
-        self?.sync()
-      }
+    // Props can arrive one at a time; finishing the setup on the next run loop keeps
+    // the initial load ordered after tabId, profileId and options are all applied.
+    guard !hasPendingLayout else { return }
+    hasPendingLayout = true
+    DispatchQueue.main.async { [weak self] in
+      self?.hasPendingLayout = false
+      self?.sync()
     }
   }
 
@@ -188,12 +189,8 @@ public final class ZenithWebView: ExpoView {
       ),
     ]
     + (1...9).map { index in
-      UIKeyCommand(
-        input: String(index),
-        modifierFlags: [.command],
-        action: #selector(handleShortcut(_:)),
-        discoverabilityTitle: "タブ \(index) に切り替え"
-      )
+      // Priority over the system's ⌘1…⌘9 window shortcuts, which other scenes claim.
+      Self.key(String(index), "タブ \(index) に切り替え")
     }
     return commands
   }

@@ -17,8 +17,7 @@ import { Favicon } from '@/components/ui/favicon';
 import { haptics } from '@/components/ui/haptics';
 import { Symbol } from '@/components/ui/symbol';
 import { FontSize, GroupColors, Radius, Spacing } from '@/constants/theme';
-import { engine } from '@/features/browser/engine';
-import { newTab, reconcileLiveTabs } from '@/features/browser/session';
+import { newTab, reconcileLiveTabs, activateTab } from '@/features/browser/session';
 import { formatTime } from '@/lib/format';
 import { displayHost, isStartPageUrl } from '@/lib/url';
 import { tabActions } from '@/store/actions';
@@ -94,9 +93,7 @@ export function TabsGrid({ visible, onClose }: Props) {
 
   const openTab = (tabId: string) => {
     haptics.tap();
-    tabActions.setActive(profileId, tabId);
-    engine.setActiveTab(tabId);
-    reconcileLiveTabs();
+    activateTab(tabId);
     onClose();
   };
 
@@ -116,7 +113,7 @@ export function TabsGrid({ visible, onClose }: Props) {
     if (groupFilter) {
       tabActions.assignGroup([tab.id], groupFilter);
     }
-    tabActions.setActive(profileId, tab.id);
+    activateTab(tab.id);
     onClose();
   };
 
@@ -341,7 +338,11 @@ export function TabsGrid({ visible, onClose }: Props) {
                   {live?.isLoading ? <View style={styles.loadingDot} /> : null}
                 </View>
                 <Text numberOfLines={1} style={[styles.cardUrl, { color: palette.textSecondary }]}>
-                  {isStartPageUrl(item.url) ? 'ホーム' : displayHost(item.url)}
+                  {isStartPageUrl(item.url)
+                    ? 'ホーム'
+                    : item.isSuspended
+                      ? 'メモリから解放済み ・ 選択時に再読み込み'
+                      : displayHost(item.url)}
                 </Text>
               </Pressable>
             );
@@ -364,9 +365,8 @@ export function TabsGrid({ visible, onClose }: Props) {
                     haptics.tap();
                     const restored = tabActions.reopenClosed(profileId, item.id);
                     if (restored) {
-                      engine.setActiveTab(restored.id);
+                      activateTab(restored.id);
                     }
-                    reconcileLiveTabs();
                     onClose();
                   }}
                   style={styles.closedRow}

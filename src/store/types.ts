@@ -61,6 +61,8 @@ export type BrowserTab = {
   groupId: string | null;
   createdAt: number;
   lastActiveAt: number;
+  /** Set when the tab was dropped from memory; it loads again when selected. */
+  isSuspended?: boolean;
 };
 
 export type TabGroup = {

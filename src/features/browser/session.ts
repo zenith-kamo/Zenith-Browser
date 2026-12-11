@@ -1,10 +1,10 @@
 import { engine } from '@/features/browser/engine';
-import { resolveInput } from '@/lib/url';
+import { isStartPageUrl, resolveInput } from '@/lib/url';
 import { historyActions, tabActions } from '@/store/actions';
 import { runtimeStore } from '@/store/runtime';
 import { getActiveTab, getSearchEngines, getSettings } from '@/store/selectors';
 import { appStore, PRIVATE_PROFILE_ID } from '@/store/store';
-import type { BrowserTab } from '@/store/types';
+import type { AppState, BrowserTab } from '@/store/types';
 
 /** Maximum number of simultaneously live (in-memory) web views per profile. */
 export function liveTabLimit(profileId: string): number {
@@ -41,8 +41,48 @@ export function reconcileLiveTabs(): void {
     if (!live.has(tab.id)) {
       engine.releaseTab(tab.id);
       runtimeStore.dropTabState(tab.id);
+      // The view is gone, so the page has to be loaded again when the tab comes back.
+      if (!tab.isSuspended && !isStartPageUrl(tab.url)) {
+        tabActions.updateMeta(tab.id, { isSuspended: true });
+      }
     }
   }
+}
+
+/**
+ * Brings a tab back into memory and resumes where the user left off.
+ *
+ * `navigate()` is deliberately not used here: it stamps the address into the tab
+ * before the view exists, and the freshly created web view then skips its own
+ * initial load. Writing the flag first and loading afterwards keeps both paths
+ * consistent.
+ */
+export function activateTab(tabId: string): void {
+  const state = appStore.getState();
+  const tab = findTab(state, tabId);
+  if (!tab) {
+    return;
+  }
+  tabActions.setActive(tab.profileId, tabId);
+  if (tab.isSuspended) {
+    tabActions.updateMeta(tabId, { isSuspended: false });
+    const liveTab = appStore.getState().tabsByProfile[tab.profileId]?.find((item) => item.id === tabId);
+    if (liveTab && !isStartPageUrl(liveTab.url)) {
+      engine.load(tabId, liveTab.url);
+    }
+  }
+  engine.setActiveTab(tabId);
+  reconcileLiveTabs();
+}
+
+function findTab(state: AppState, tabId: string): BrowserTab | undefined {
+  for (const tabs of Object.values(state.tabsByProfile)) {
+    const tab = tabs.find((item) => item.id === tabId);
+    if (tab) {
+      return tab;
+    }
+  }
+  return undefined;
 }
 
 /** Creates a tab (or reuses the current blank one) and returns its id. */
@@ -68,22 +108,25 @@ export function resolveAddress(input: string, profileId = appStore.getState().ac
 
 /** Navigates a tab in place and records history (never for the private profile). */
 export function navigate(tabId: string, url: string): void {
-  const state = appStore.getState();
-  let owner: BrowserTab | undefined;
-  for (const tabs of Object.values(state.tabsByProfile)) {
-    owner = tabs.find((tab) => tab.id === tabId);
-    if (owner) {
-      break;
-    }
-  }
+  const owner = findTab(appStore.getState(), tabId);
   if (!owner) {
     return;
   }
   const previousUrl = runtimeStore.getState().tabState[tabId]?.url || owner.url;
   const blank = !owner.url;
+  // A suspended tab has no web view yet; its new address is loaded by `activateTab`.
+  const suspended = owner.isSuspended === true;
   tabActions.updateMeta(tabId, { url });
-  engine.load(tabId, url);
-  engine.setActiveTab(tabId);
+  if (suspended) {
+    // Clearing the flag after the address is written keeps every observer consistent:
+    // whoever sees the tab awake also sees the destination it should load.
+    tabActions.updateMeta(tabId, { isSuspended: false });
+    activateTab(tabId);
+    engine.load(tabId, url);
+  } else {
+    engine.load(tabId, url);
+    engine.setActiveTab(tabId);
+  }
   if (url !== 'about:blank' && owner.profileId !== PRIVATE_PROFILE_ID && previousUrl !== url) {
     historyActions.record(owner.profileId, { url, title: owner.title });
   }

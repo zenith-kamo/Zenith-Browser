@@ -115,43 +115,53 @@ export function UrlBar({
             keyboardType="web-search"
             returnKeyType="go"
             selectTextOnFocus
+            scrollEnabled
+            caretHidden={false}
             clearButtonMode="never"
             placeholder="検索またはアドレスを入力"
             placeholderTextColor={palette.textTertiary}
-            onChangeText={setDraft}
+            onChangeText={(text) => {
+              setDraft(text);
+              // The end-of-text selection is only needed to place the caret after a
+              // select-all; keeping it while typing fights the user's edits.
+              if (caretEnd) {
+                setCaretEnd(false);
+              }
+            }}
             onSubmitEditing={commit}
             onBlur={endEditing}
             selection={caretEnd ? { start: draft.length, end: draft.length } : undefined}
             style={[styles.input, { color: palette.text }]}
           />
-        ) : (
-          <Pressable
-            accessibilityRole="search"
-            accessibilityLabel="アドレスバー"
-            onPress={() => beginEditing(false)}
-            onLongPress={() => beginEditing(true)}
-            style={styles.placeholderTarget}
-          >
-            {committed ? (
-              <View style={styles.lockRow}>
-                {liveUrl.startsWith('https:') ? (
-                  <Symbol name="lock.fill" size={12} color={palette.success} fallback="L" />
-                ) : liveUrl ? (
-                  <Symbol name="exclamationmark.triangle.fill" size={11} color={palette.warning} fallback="!" />
-                ) : null}
-              </View>
-            ) : null}
-            <Text
-              numberOfLines={1}
-              style={[styles.urlText, { color: committed ? palette.text : palette.textTertiary }]}
+        ) : null}
+        {/* Stay on screen while editing so the TextInput keeps focus and its keyboard. */}
+        <Pressable
+          accessibilityRole="search"
+          accessibilityLabel="アドレスバー"
+          disabled={editing}
+          onPress={() => beginEditing(false)}
+          onLongPress={() => beginEditing(true)}
+          style={[styles.placeholderTarget, editing ? styles.placeholderHidden : null]}
+        >
+          {committed ? (
+            <View style={styles.lockRow}>
+              {liveUrl.startsWith('https:') ? (
+                <Symbol name="lock.fill" size={12} color={palette.success} fallback="L" />
+              ) : liveUrl ? (
+                <Symbol name="exclamationmark.triangle.fill" size={11} color={palette.warning} fallback="!" />
+              ) : null}
+            </View>
+          ) : null}
+          <Text
+            numberOfLines={1}
+            style={[styles.urlText, { color: committed ? palette.text : palette.textTertiary }]}
 >
-              {committed || '検索またはアドレスを入力'}
-            </Text>
-            {isLoading ? (
-              <View style={[styles.progress, { backgroundColor: palette.accent }]} />
-            ) : null}
-          </Pressable>
-        )}
+            {committed || '検索またはアドレスを入力'}
+          </Text>
+          {isLoading ? (
+            <View style={[styles.progress, { backgroundColor: palette.accent }]} />
+          ) : null}
+        </Pressable>
       </View>
 
       <Pressable
@@ -237,6 +247,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  placeholderHidden: {
+    opacity: 0,
   },
   lockRow: {
     width: 14,

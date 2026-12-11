@@ -50,6 +50,7 @@ final class ZenithNavigationDelegate: NSObject, WKNavigationDelegate, WKUIDelega
       decisionHandler(.allow)
       return
     }
+    tab.applyJavascriptPolicy(for: url.host ?? "")
     let scheme = url.scheme?.lowercased() ?? ""
     if navigationAction.shouldPerformDownload {
       decisionHandler(.download)

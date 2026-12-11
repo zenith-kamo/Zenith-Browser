@@ -88,14 +88,10 @@ export function PageMenu({ visible, onClose }: Props) {
       disabled: !tab,
       run: () => {
         const next = !settings.desktopMode;
-        if (tab) {
-          engine.setDesktopMode(tab.id, next);
-        }
+        // The native view reloads once when the option itself changes, so the toggle
+        // only has to be recorded and applied.
         profileActions.updateSettings(profileId, { desktopMode: next });
         toast(next ? 'デスクトップ版で読み込みます' : 'モバイル版で読み込みます');
-        if (tab) {
-          engine.reload(tab.id);
-        }
       },
     },
     {

@@ -20,16 +20,19 @@ final class ZenithBrowserTab: NSObject {
   var lastURL: String = ""
   var faviconURL: String = ""
   var httpStatusCode: Int = 0
+  var contentBlocking: Bool = true
   var lastStateSignature: String = ""
   var isStateScheduled = false
   var contentRuleList: WKContentRuleList?
-  var javascriptEnabled: Bool = true
-  var contentBlocking: Bool = true
   weak var navigationDelegate: ZenithNavigationDelegate?
 
   var popupsEnabled: Bool = false
   var popupPolicy: [String: String] = [:]
   var permissionPolicy: [String: String] = [:]
+  /// Global switch; per-host overrides live in `javascriptExceptions`.
+  var javascriptEnabled: Bool = true
+  /// Host (or subdomain) → explicit allow/deny chosen in the site settings screen.
+  var javascriptExceptions: [String: Bool] = [:]
 
   private var observationTokens: [NSKeyValueObservation] = []
   private var pendingPermission: PendingPermission?
@@ -149,6 +152,28 @@ final class ZenithBrowserTab: NSObject {
 
   func stopLoading() {
     webView.stopLoading()
+  }
+
+  // MARK: - Per-site JavaScript
+
+  /// Falls back from the exact host to its parent domains, then the profile default.
+  func javascriptAllowed(for host: String) -> Bool {
+    let value = host.lowercased()
+    guard !value.isEmpty else { return javascriptEnabled }
+    for (pattern, allowed) in javascriptExceptions {
+      let candidate = pattern.lowercased()
+      if value == candidate || value.hasSuffix("." + candidate) {
+        return allowed
+      }
+    }
+    return javascriptEnabled
+  }
+
+  /// Per-site JavaScript cannot be preconfigured for an unknown host with a single web
+  /// view, so the decision is applied as soon as WebKit knows which page is loading.
+  func applyJavascriptPolicy(for host: String) {
+    webView.configuration.defaultWebpagePreferences.allowsContentJavaScript =
+      javascriptAllowed(for: host)
   }
 
   /// Desktop mode is a page-level content mode; WebKit only applies it after a reload.

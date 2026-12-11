@@ -1,16 +1,9 @@
 import { haptics } from '@/components/ui/haptics';
 import { engine } from '@/features/browser/engine';
-import { newTab, reconcileLiveTabs } from '@/features/browser/session';
+import { activateTab, newTab, reconcileLiveTabs } from '@/features/browser/session';
 import { tabActions } from '@/store/actions';
 import { runtimeStore } from '@/store/runtime';
 import { appStore } from '@/store/store';
-
-type Modifiers = {
-  command?: boolean;
-  shift?: boolean;
-  alt?: boolean;
-  control?: boolean;
-};
 
 export type HardwareKey = {
   /** Normalised key identifier, e.g. `t`, `[`, `ArrowLeft`. */
@@ -19,11 +12,12 @@ export type HardwareKey = {
   isComposing?: boolean;
 };
 
-function activateTab(profileId: string, tabId: string) {
-  tabActions.setActive(profileId, tabId);
-  engine.setActiveTab(tabId);
-  reconcileLiveTabs();
-}
+type Modifiers = {
+  command?: boolean;
+  shift?: boolean;
+  alt?: boolean;
+  control?: boolean;
+};
 
 /**
  * Runs a Safari-style hardware-keyboard command.
@@ -46,12 +40,12 @@ export function runShortcut(event: HardwareKey): boolean {
         const closed = state.closedTabsByProfile[profileId]?.[0];
         const restored = closed ? tabActions.reopenClosed(profileId, closed.id) : null;
         if (restored) {
-          activateTab(profileId, restored.id);
+          activateTab(restored.id);
         }
         return true;
       }
       const created = newTab(profileId, '');
-      activateTab(profileId, created.id);
+      activateTab(created.id);
       runtimeStore.set({ urlBarFocused: true });
       return true;
     }
@@ -63,7 +57,7 @@ export function runShortcut(event: HardwareKey): boolean {
       tabActions.closeMany([tabId]);
       const next = appStore.getState().activeTabByProfile[profileId];
       if (next) {
-        engine.setActiveTab(next);
+        activateTab(next);
       }
       reconcileLiveTabs();
       return true;
@@ -102,7 +96,7 @@ export function runShortcut(event: HardwareKey): boolean {
     const tabs = state.tabsByProfile[profileId] ?? [];
     const target = tabs[Number(key) - 1];
     if (target) {
-      activateTab(profileId, target.id);
+      activateTab(target.id);
     }
     return true;
   }

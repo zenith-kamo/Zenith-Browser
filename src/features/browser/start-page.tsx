@@ -27,7 +27,18 @@ const FAVORITES = [
   { title: 'はてな', url: 'https://b.hatena.ne.jp/', tint: '#2C6BD3' },
 ] as const;
 
-export function StartPage({ tabId, topInset, bottomInset }: { tabId?: string; topInset: number; bottomInset: number }) {
+export function StartPage({
+  tabId,
+  topInset,
+  bottomInset,
+  title,
+}: {
+  tabId?: string;
+  topInset: number;
+  bottomInset: number;
+  /** Overrides the headline, e.g. to explain why a page is not on screen. */
+  title?: string;
+}) {
   const { palette } = useTheme();
   const state = useAppState();
   const runtime = useRuntimeState();
@@ -78,7 +89,7 @@ export function StartPage({ tabId, topInset, bottomInset }: { tabId?: string; to
       </View>
 
       <Text style={[styles.headline, { color: palette.text }]}>
-        {profile?.isPrivate ? 'プライベートブラウズ' : 'Webをひらく'}
+        {title ?? (profile?.isPrivate ? 'プライベートブラウズ' : 'Webをひらく')}
       </Text>
 
       {lastVisited ? (
@@ -228,8 +239,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: FontSize.footnote,
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 0.2,
     marginBottom: Spacing.two,
   },
   grid: {
@@ -238,7 +248,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   tile: {
-    width: 100,
     flexGrow: 1,
     flexBasis: '30%',
     padding: Spacing.three,

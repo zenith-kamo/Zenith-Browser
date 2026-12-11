@@ -18,6 +18,9 @@ export function buildTabOptions(
     inspectable: settings.webInspector,
     geolocationPolicy: getGeolocationPolicy(state, profileId),
     popupPolicy: getPopupPolicy(state, profileId),
-    initialUrl: tab?.url ?? '',
+    // Only a real page may be handed to the view. The start page is drawn by React
+    // Native, and passing it through as an empty string makes the native side skip the
+    // load entirely, leaving a newly created tab permanently blank.
+    initialUrl: tab?.url && tab.url !== 'about:blank' ? tab.url : '',
   };
 }

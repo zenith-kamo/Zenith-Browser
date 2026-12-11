@@ -15,9 +15,8 @@ import {
   type NativeTabState,
   type NativeToast,
 } from '@/native/zenith-webview';
-import { engine } from '@/features/browser/engine';
 import { runShortcut } from '@/features/browser/use-keyboard-shortcuts';
-import { reconcileLiveTabs } from '@/features/browser/session';
+import { activateTab, reconcileLiveTabs } from '@/features/browser/session';
 import { downloadActions, tabActions } from '@/store/actions';
 import { runtimeStore } from '@/store/runtime';
 import { appStore } from '@/store/store';
@@ -88,7 +87,7 @@ function handleOpenTab(payload: NativeOpenTab): void {
       runtimeStore.setTabState(tab.id, { isLoading: true, url: payload.url, title: payload.url });
     }
   } else {
-    engine.setActiveTab(tab.id);
+    activateTab(tab.id);
   }
   reconcileLiveTabs();
 }
@@ -165,7 +164,8 @@ function handlePopup(payload: NativePopupBlocked): void {
     {
       text: '開く',
       onPress: () => {
-        tabActions.create(payload.profileId, { url: payload.url });
+        const tab = tabActions.create(payload.profileId, { url: payload.url });
+        activateTab(tab.id);
       },
     },
   ]);

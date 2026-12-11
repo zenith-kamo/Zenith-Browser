@@ -16,7 +16,7 @@ import { Row, RowGroup } from '@/components/ui/rows';
 import { Symbol } from '@/components/ui/symbol';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { engine } from '@/features/browser/engine';
-import { reconcileLiveTabs } from '@/features/browser/session';
+import { activateTab } from '@/features/browser/session';
 import { ProfileAvatar } from '@/features/profiles/profile-avatar';
 import { clearPrivateSessionData, profileActions, tabActions } from '@/store/actions';
 import { runtimeStore } from '@/store/runtime';
@@ -51,9 +51,8 @@ export function ProfileSwitcher({ visible, onClose }: Props) {
     profileActions.setActive(profileId);
     const next = appStore.getState().activeTabByProfile[profileId];
     if (next) {
-      engine.setActiveTab(next);
+      activateTab(next);
     }
-    reconcileLiveTabs();
     onClose();
     runtimeStore.set({ urlBarFocused: false });
   };
@@ -67,9 +66,8 @@ export function ProfileSwitcher({ visible, onClose }: Props) {
     profileActions.setActive(PRIVATE_PROFILE_ID);
     const next = appStore.getState().activeTabByProfile[PRIVATE_PROFILE_ID];
     if (next) {
-      engine.setActiveTab(next);
+      activateTab(next);
     }
-    reconcileLiveTabs();
     onClose();
   };
 
@@ -97,10 +95,9 @@ export function ProfileSwitcher({ visible, onClose }: Props) {
               profileActions.setActive(target.id);
               const nextTab = appStore.getState().activeTabByProfile[target.id];
               if (nextTab) {
-                engine.setActiveTab(nextTab);
+                activateTab(nextTab);
               }
             }
-            reconcileLiveTabs();
             onClose();
           },
         },

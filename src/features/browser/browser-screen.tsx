@@ -95,6 +95,7 @@ export function BrowserScreen() {
   const tabCount = (state.tabsByProfile[profileId] ?? []).length;
   const startPage = !tab || isStartPageUrl(liveUrl);
   const sheet = runtime.sheet;
+  const browsing = !startPage && !tab?.isSuspended;
 
   // A deep link or a start-page shortcut hands an address to the active tab.
   useEffect(() => {
@@ -156,7 +157,7 @@ export function BrowserScreen() {
           canGoBack={canGoBack}
           canGoForward={canGoForward}
           tabCount={tabCount}
-          showNav={!startPage}
+          showNav={browsing}
           onOpenBookmarks={() => router.push('/bookmarks')}
           onOpenFind={() => runtimeStore.setSheet('find')}
           onOpenHome={openHome}
@@ -167,20 +168,22 @@ export function BrowserScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: palette.background }]}>
+      <WebCanvasMount
+        bottomInset={layout.webViewportBottomInset}
+        topInset={layout.webViewportTopInset}
+      />
       {startPage ? (
-        <StartPage
-          tabId={tab?.id}
-          topInset={layout.kind === 'tablet' ? layout.webViewportTopInset : layout.insets.top + 34}
-          bottomInset={layout.webViewportBottomInset}
-        />
-      ) : (
-        <WebCanvasMount
-          bottomInset={layout.webViewportBottomInset}
-          topInset={layout.webViewportTopInset}
-        />
-      )}
+        <View style={StyleSheet.absoluteFill}>
+          <StartPage
+            tabId={tab?.id}
+            title={tab?.isSuspended ? 'このタブはメモリから解放されています' : undefined}
+            topInset={layout.kind === 'tablet' ? layout.webViewportTopInset : layout.insets.top + 34}
+            bottomInset={layout.webViewportBottomInset}
+          />
+        </View>
+      ) : null}
 
-      {layout.kind === 'phone' && !startPage ? (
+      {layout.kind === 'phone' && browsing ? (
         <View
           style={[
             styles.topBar,
