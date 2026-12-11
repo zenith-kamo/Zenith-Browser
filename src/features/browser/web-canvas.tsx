@@ -58,10 +58,12 @@ export function WebCanvasMount({ bottomInset, topInset }: Props) {
             pointerEvents={isActive ? 'auto' : 'none'}
           >
             <ZenithWebView
+              style={StyleSheet.absoluteFill}
               tabId={tab.id}
               profileId={profileId}
               active={isActive}
               options={buildTabOptions(state, profileId, entity)}
+              viewportTopInset={topInset}
               viewportBottomInset={bottomInset}
               bottomSwipeBarHeight={0}
             />

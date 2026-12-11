@@ -119,7 +119,13 @@ final class ZenithBrowserTab: NSObject {
   // MARK: - Navigation
 
   func load(url: String) {
-    guard url.zenithIsWebURL(), let parsed = URL(string: url) else {
+    let value = url.trimmingCharacters(in: .whitespacesAndNewlines)
+    if value.lowercased() == "about:blank", let blank = URL(string: "about:blank") {
+      httpStatusCode = 0
+      webView.load(URLRequest(url: blank))
+      return
+    }
+    guard value.zenithIsWebURL(), let parsed = URL(string: value) else {
       return
     }
     httpStatusCode = 0

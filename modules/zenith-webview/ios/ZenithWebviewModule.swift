@@ -42,6 +42,9 @@ public final class ZenithWebviewModule: Module {
       Prop("viewportBottomInset") { (view: ZenithWebView, value: Double) in
         view.viewportBottomInset = value
       }
+      Prop("viewportTopInset") { (view: ZenithWebView, value: Double) in
+        view.viewportTopInset = value
+      }
       Prop("active") { (view: ZenithWebView, value: Bool) in
         view.isActive = value
       }

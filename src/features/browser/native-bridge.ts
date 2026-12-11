@@ -79,12 +79,12 @@ function handleOpenTab(payload: NativeOpenTab): void {
     runtimeStore.pushToast(safety.reasons[0] ?? 'このURLは開けません。', 'danger');
     return;
   }
+  const previousActive = appStore.getState().activeTabByProfile[profileId];
   const tab = tabActions.create(profileId, { url: payload.url, title: payload.url });
   if (payload.background) {
     // Keep the current tab focused; the new one waits in the tab grid.
-    const active = appStore.getState().activeTabByProfile[profileId];
-    if (active) {
-      tabActions.setActive(profileId, active);
+    if (previousActive) {
+      tabActions.setActive(profileId, previousActive);
       runtimeStore.setTabState(tab.id, { isLoading: true, url: payload.url, title: payload.url });
     }
   } else {

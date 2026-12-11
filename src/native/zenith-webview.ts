@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule, requireNativeView } from 'expo';
-import { Platform } from 'react-native';
+import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 
 export type NativeTabState = {
   tabId: string;
@@ -128,9 +128,11 @@ export type NativeTabOptions = {
 };
 
 export type ZenithWebViewProps = {
+  style?: StyleProp<ViewStyle>;
   tabId: string;
   profileId: string;
   options: NativeTabOptions;
+  viewportTopInset: number;
   viewportBottomInset: number;
   bottomSwipeBarHeight: number;
   active: boolean;

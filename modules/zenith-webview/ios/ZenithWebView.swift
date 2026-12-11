@@ -58,6 +58,10 @@ public final class ZenithWebView: ExpoView {
     didSet { updateInsets() }
   }
 
+  var viewportTopInset: Double = 0 {
+    didSet { setNeedsLayout() }
+  }
+
   /// Height of the translucent bar drawn over the page footer (iPhone style).
   var bottomSwipeBarHeight: Double = 0 {
     didSet { updateInsets() }
@@ -69,9 +73,8 @@ public final class ZenithWebView: ExpoView {
   }
 
   private func applyActive() {
-    guard let webView = mountedTab?.webView else { return }
-    webView.isUserInteractionEnabled = isActive
     isHidden = !isActive
+    mountedTab?.webView.isUserInteractionEnabled = isActive
   }
 
   public required init(appContext: AppContext? = nil) {
@@ -130,15 +133,26 @@ public final class ZenithWebView: ExpoView {
     webView.translatesAutoresizingMaskIntoConstraints = true
     webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     insertSubview(webView, at: 0)
-    webView.frame = bounds
+    webView.frame = bounds.inset(by: UIEdgeInsets(
+      top: CGFloat(viewportTopInset),
+      left: 0,
+      bottom: CGFloat(viewportBottomInset),
+      right: 0
+    ))
     updateInsets()
     applyActive()
   }
 
   public override func layoutSubviews() {
     super.layoutSubviews()
-    if let webView = mountedTab?.webView, webView.superview === self, webView.frame != bounds {
-      webView.frame = bounds
+    let pageFrame = bounds.inset(by: UIEdgeInsets(
+      top: CGFloat(viewportTopInset),
+      left: 0,
+      bottom: CGFloat(viewportBottomInset),
+      right: 0
+    ))
+    if let webView = mountedTab?.webView, webView.superview === self, webView.frame != pageFrame {
+      webView.frame = pageFrame
     }
     if !hasPendingLayout {
       hasPendingLayout = true
@@ -225,9 +239,8 @@ public final class ZenithWebView: ExpoView {
 
   private func updateInsets() {
     guard let webView = mountedTab?.webView else { return }
-    var inset = webView.scrollView.contentInset
-    inset.bottom = CGFloat(viewportBottomInset)
-    webView.scrollView.contentInset = inset
-    webView.scrollView.verticalScrollIndicatorInsets = inset
+    webView.scrollView.contentInset = .zero
+    webView.scrollView.verticalScrollIndicatorInsets = .zero
+    setNeedsLayout()
   }
 }

@@ -111,6 +111,7 @@ final class ZenithNavigationDelegate: NSObject, WKNavigationDelegate, WKUIDelega
   }
 
   func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+    reportNavigationFailure(error)
     host?.scheduleState(for: tab)
   }
 
@@ -119,7 +120,14 @@ final class ZenithNavigationDelegate: NSObject, WKNavigationDelegate, WKUIDelega
     didFailProvisionalNavigation navigation: WKNavigation!,
     withError error: Error
   ) {
+    reportNavigationFailure(error)
     host?.scheduleState(for: tab)
+  }
+
+  private func reportNavigationFailure(_ error: Error) {
+    let failure = error as NSError
+    guard failure.domain != NSURLErrorDomain || failure.code != NSURLErrorCancelled else { return }
+    host?.emitToast("ページを読み込めませんでした: \(error.localizedDescription)")
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
