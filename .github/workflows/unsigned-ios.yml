@@ -1,0 +1,70 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Show build tools
+        run: |
+          xcodebuild -version
+          node --version
+          npm --version
+          pod --version
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Build an unsigned iOS archive
+        run: |
+          xcodebuild \
+            -workspace ios/Zenith.xcworkspace \
+            -scheme Zenith \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Zenith.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            archive
+
+      - name: Package an unsigned IPA
+        run: |
+          APP_PATH="$(find "$RUNNER_TEMP/Zenith.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP_PATH"
+
+          mkdir -p build/unsigned-ios/Payload
+          cp -R "$APP_PATH" build/unsigned-ios/Payload/
+
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent \
+            build/unsigned-ios/Payload \
+            build/unsigned-ios/Zenith-unsigned.ipa
+
+          test -s build/unsigned-ios/Zenith-unsigned.ipa
+
+      - name: Upload the unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: Zenith-unsigned-ipa
+          path: build/unsigned-ios/Zenith-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

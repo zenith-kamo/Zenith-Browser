@@ -1,0 +1,46 @@
+build:
+  name: Unsigned iOS device IPA
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - eas/resolve_build_config
+    - eas/prebuild
+    - run:
+        name: Install CocoaPods
+        working_directory: ios
+        command: pod install
+    - run:
+        name: Archive for physical iOS devices without code signing
+        command: |
+          set -euo pipefail
+          archive_path="$PWD/build/unsigned-ios/iOS-ZenithBrowser.xcarchive"
+          artifact_dir="$PWD/build/unsigned-ios"
+          mkdir -p "$artifact_dir"
+          workspace_path=$(find ios -maxdepth 1 -type d -name '*.xcworkspace' -print -quit)
+          if [ -z "$workspace_path" ]; then
+            echo "No iOS workspace found under ios/. Available Xcode projects:" >&2
+            find ios -maxdepth 2 \( -name '*.xcworkspace' -o -name '*.xcodeproj' \) -print >&2 || true
+            exit 1
+          fi
+          scheme=$(basename "$workspace_path" .xcworkspace)
+          xcodebuild \
+            -workspace "$workspace_path" \
+            -scheme "$scheme" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath "$archive_path" \
+            -derivedDataPath "$PWD/build/unsigned-ios/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            archive
+          app_path=$(find "$archive_path/Products/Applications" -maxdepth 1 -type d -name '*.app' -print -quit)
+          if [ -z "$app_path" ]; then
+            echo "Expected app archive not found under: $archive_path/Products/Applications" >&2
+            find "$archive_path/Products/Applications" -maxdepth 2 -print || true
+            exit 1
+          fi
+          mkdir -p "$artifact_dir/Payload"
+          ditto "$app_path" "$artifact_dir/Payload/$(basename "$app_path")"
+          (cd "$artifact_dir" && /usr/bin/zip -qry iOS-ZenithBrowser.ipa Payload)
+    - eas/find_and_upload_build_artifacts

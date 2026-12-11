@@ -1,0 +1,12 @@
+{
+  "name": "zenith-webview",
+  "version": "1.0.0",
+  "description": "Zenith browser engine: multi-profile WKWebView host for the Zenith browser",
+  "main": "index.ts",
+  "private": true,
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

@@ -1,42 +1,46 @@
 {
   "expo": {
-    "name": "iOS-ZenithBrowser",
+    "name": "Zenith",
     "slug": "iOS-ZenithBrowser",
     "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "ioszenithbrowser",
+    "orientation": "default",
+    "scheme": "zenith",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "deploymentTarget": "17.0",
+      "bundleIdentifier": "com.zenith.browser",
+      "infoPlist": {
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "NSCameraUsageDescription": "Webサイトがカメラを利用するときの権限を確認するために使用します。",
+        "NSMicrophoneUsageDescription": "Webサイトがマイクを利用するときの権限を確認するために使用します。",
+        "NSLocationWhenInUseUsageDescription": "Webサイトが位置情報を利用するときの権限を確認するために使用します。",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F5F3EE",
+          "dark": {
+            "backgroundColor": "#0B0C0F"
+          }
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
+    "extra": {
+      "eas": {
+        "projectId": "9e4b0e00-7b49-41f0-a8ab-fe7646b466a7"
+      }
+    },
+    "owner": "zenith-dev",
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": false
     }
   }
 }

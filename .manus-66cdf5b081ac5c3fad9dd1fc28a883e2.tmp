@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Zenith",
+    "slug": "zenith-browser",
+    "version": "1.0.0",
+    "orientation": "default",
+    "scheme": "zenith",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "bundleIdentifier": "com.zenith.browser",
+      "infoPlist": {
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "NSCameraUsageDescription": "Webサイトがカメラを利用するときの権限を確認するために使用します。",
+        "NSMicrophoneUsageDescription": "Webサイトがマイクを利用するときの権限を確認するために使用します。",
+        "NSLocationWhenInUseUsageDescription": "Webサイトが位置情報を利用するときの権限を確認するために使用します。",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F5F3EE",
+          "dark": {
+            "backgroundColor": "#0B0C0F"
+          }
+        }
+      ],
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9e4b0e00-7b49-41f0-a8ab-fe7646b466a7"
+      }
+    },
+    "owner": "zenith-dev",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

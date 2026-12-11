@@ -1,0 +1,19 @@
+{
+  "build": {
+    "preview": {
+      "distribution": "internal"
+    },
+    "sideloadUnsigned": {
+      "ios": {
+        "withoutCredentials": true,
+        "config": "unsigned-ios.yml",
+        "applicationArchivePath": "build/unsigned-ios/iOS-ZenithBrowser.ipa"
+      }
+    },
+    "simulator": {
+      "ios": {
+        "simulator": true
+      }
+    }
+  }
+}

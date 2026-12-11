@@ -1,56 +1,51 @@
-# Welcome to your Expo app 👋
+# Zenith
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+iPhone / iPad 向けのネイティブ・ブラウザ。Expo SDK 58 + React Native 0.88 + WKWebView で構成しています。
+WebView を包むだけのアプリではなく、Swift 製の Expo Module (`modules/zenith-webview`) が
+タブごとに WKWebView を保持し、UI はすべて React Native で描画しています。
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## ビルドと起動
 
 ```bash
-npm run reset-project
+npx expo install          # 依存関係(SDK に合わせて自動解決)
+npx tsc --noEmit          # 型チェック
+npx expo lint             # Lint
+npx expo run:ios          # Development Build(iOS 17.0+)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+**Expo Go では動作しません。** 独自の WKWebView ネイティブビュー、プロファイル別
+`WKWebsiteDataStore(forIdentifier:)`、UIDocumentPicker 連携を含むため Development Build が必要です。
 
-### Other setup steps
+## 構成
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| パス | 役割 |
+| --- | --- |
+| `modules/zenith-webview/ios` | Swift ネイティブモジュール(per-tab WKWebView、データストア分離、ダウンロード、コンテンツブロッカー、検索、PDF、リーダー抽出、証明書検査、キーボードコマンド) |
+| `src/features/browser` | ブラウザ画面、URL バー、ナビゲーション、シート類、ネイティブブリッジ |
+| `src/features/tabs` | タブグリッド(タブグループ、最近閉じたタブ、複数選択) |
+| `src/features/profiles` | プロファイル切替・アバター |
+| `src/store` | 永続ストア(`state.json`)と一時 UI ストア |
+| `src/app` | Expo Router の画面 |
 
-## Learn more
+## iOS / WebKit の制約と代替手段
 
-To learn more about developing your project with Expo, look at the following resources:
+| 機能 | 制約 | 採用した代替 |
+| --- | --- | --- |
+| Web ページの翻訳 | WKWebView は Safari の翻訳ボタン/`Translation` フレームワークの公開 API を持たない(`Translation` はシステム UI 用でサードパーティの WKWebView には提供されない) | 翻訳サービス(`translate.google.com/translate?u=…`)へ現在の URL を渡して表示。オンライン前提である点を UI 上で明示 |
+| ページ内検索の件数表示 | WebKit の `find(_:configuration:completionHandler:)` は「見つかったか」しか返さない | 一致位置への移動・大文字小文字・前後移動は実装し、件数は出さない(根拠のないカウンタは表示しない) |
+| リーダーモード | Safari のリーダー相当の公開 API はない | 注入スクリプトで本文抽出(`<article>` → テキスト密度スコア)し、ネイティブ風の独自ビューで表示 |
+| 広告ブロック | `WKContentRuleList` のみ利用可能 | 内蔵 JSON ルールをコンパイルして適用(プロファイル別に ON/OFF) |
+| 接続情報 / 証明書 | `WKWebView` は `URLSession` の `URLAuthenticationChallenge` を受け取らない | Network.framework で同一ホストへ TLS ハンドシェイクを行い、プロトコル・暗号・証明書チェーン・有効期間を取得して表示 |
+| ファイルアップロード | `WKWebView` は `<input type=file>` で自動的にピッカーを出さない | `WKUIDelegate.runOpenPanelWith` を実装し、`UIDocumentPickerViewController` の選択結果を WebKit に返却 |
+| リンクの長押しメニュー | 既定はプレビュー(ピーク)のみ | `WKUIDelegate` の `contextMenuConfigurationForElement` を差し替え、「新しいタブ / バックグラウンドで開く / コピー / 共有 / マークアップ / ダウンロード / Safari で開く」を提供 |
+| キーボードショートカット | システムのコマンド機構のみ | `ZenithWebView.keyCommands` で `UIKeyCommand` を登録し、イベントを JS へ転送して Safari 互換の動作を実装 |
+| プロファイル分離 | アプリ全体で 1 ストアしか使えない場合は分離できない | プロファイルごとに `WKWebsiteDataStore(forIdentifier:)` を割り当て、Cookie / LocalStorage / IndexedDB / キャッシュを物理的に分離 |
+| プライベートブラウズ | — | `WKWebsiteDataStore.nonPersistent()` + 履歴記録の停止 + 終了時 `wipeTab` |
+| Web インスペクタ | iOS 16.4+ のみ | `WKWebView.isInspectable` を設定で切替可能に |
+| 拡張機能 | iOS の Safari 拡張は WKWebView アプリに読み込めない | コンテンツブロッカー + サイト別権限で代替 |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## データ
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- アプリ状態は `Documents/zenith/state.json` に保存(450ms デバウンス)。
+- ダウンロード先は `Documents/ZenithDownloads`(`UIFileSharingEnabled` によりファイル App からも参照可能)。
+- プライベートプロファイルの閲覧データは保存されず、終了時に破棄されます。
