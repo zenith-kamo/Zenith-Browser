@@ -24,6 +24,7 @@ import { appStore } from '@/store/store';
 import type { DownloadItem } from '@/store/types';
 
 let started = false;
+let subscriptions: { remove: () => void }[] = [];
 
 function handleState(payload: NativeTabState): void {
   runtimeStore.setTabState(payload.tabId, {
@@ -78,7 +79,7 @@ function handleOpenTab(payload: NativeOpenTab): void {
     runtimeStore.pushToast(safety.reasons[0] ?? 'このURLは開けません。', 'danger');
     return;
   }
-  const tab = tabActions.create(profileId, { url: payload.url });
+  const tab = tabActions.create(profileId, { url: payload.url, title: payload.url });
   if (payload.background) {
     // Keep the current tab focused; the new one waits in the tab grid.
     const active = appStore.getState().activeTabByProfile[profileId];
@@ -86,11 +87,10 @@ function handleOpenTab(payload: NativeOpenTab): void {
       tabActions.setActive(profileId, active);
       runtimeStore.setTabState(tab.id, { isLoading: true, url: payload.url, title: payload.url });
     }
-    return;
+  } else {
+    engine.setActiveTab(tab.id);
   }
-  engine.setActiveTab(tab.id);
   reconcileLiveTabs();
-
 }
 
 /** Sends an address to the browser screen, which owns the active tab. */
@@ -177,13 +177,23 @@ export function startNativeBridge(): void {
     return;
   }
   started = true;
-  native.addListener('onState', handleState);
-  native.addListener('onDownload', handleDownload);
-  native.addListener('onOpenTab', handleOpenTab);
-  native.addListener('onPopupBlocked', handlePopup);
-  native.addListener('onExternalScheme', handleExternalScheme);
-  native.addListener('onPermissionRequest', handlePermissionRequest);
-  native.addListener('onToast', handleToast);
-  native.addListener('onOpenUrl', handleOpenUrl);
-  native.addListener('onShortcut', handleShortcut);
+  subscriptions = [
+    native.addListener('onState', handleState),
+    native.addListener('onDownload', handleDownload),
+    native.addListener('onOpenTab', handleOpenTab),
+    native.addListener('onPopupBlocked', handlePopup),
+    native.addListener('onExternalScheme', handleExternalScheme),
+    native.addListener('onPermissionRequest', handlePermissionRequest),
+    native.addListener('onToast', handleToast),
+    native.addListener('onOpenUrl', handleOpenUrl),
+    native.addListener('onShortcut', handleShortcut),
+  ];
+}
+
+export function stopNativeBridge(): void {
+  for (const subscription of subscriptions) {
+    subscription.remove();
+  }
+  subscriptions = [];
+  started = false;
 }

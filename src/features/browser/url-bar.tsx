@@ -4,8 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { haptics } from '@/components/ui/haptics';
 import { Symbol } from '@/components/ui/symbol';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
-import { engine } from '@/features/browser/engine';
-import { resolveAddress } from '@/features/browser/session';
+import { navigate, resolveAddress } from '@/features/browser/session';
 import { prettyUrl } from '@/lib/url';
 import { getSearchEngines, getSettings } from '@/store/selectors';
 import { runtimeStore, useRuntimeState } from '@/store/runtime';
@@ -77,8 +76,7 @@ export function UrlBar({
     if (!tab) {
       return;
     }
-    engine.load(tab.id, resolved.url);
-    engine.setActiveTab(tab.id);
+    navigate(tab.id, resolved.url);
   };
 
   return (

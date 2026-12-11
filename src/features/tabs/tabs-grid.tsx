@@ -362,7 +362,10 @@ export function TabsGrid({ visible, onClose }: Props) {
                 <Pressable
                   onPress={() => {
                     haptics.tap();
-                    tabActions.reopenClosed(profileId, item.id);
+                    const restored = tabActions.reopenClosed(profileId, item.id);
+                    if (restored) {
+                      engine.setActiveTab(restored.id);
+                    }
                     reconcileLiveTabs();
                     onClose();
                   }}
@@ -407,7 +410,7 @@ export function TabsGrid({ visible, onClose }: Props) {
                   haptics.press();
                   tabActions.closeAll(profileId);
                   setSelected([]);
-                  newTab(profileId, '');
+                  reconcileLiveTabs();
                   onClose();
                 }}
               />

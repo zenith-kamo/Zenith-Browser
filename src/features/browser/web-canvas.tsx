@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { ZenithWebViewProps } from '@/native/zenith-webview';
@@ -31,7 +32,7 @@ export function WebCanvasMount({ bottomInset, topInset }: Props) {
   const profileId = state.activeProfileId;
   const activeTabId = state.activeTabByProfile[profileId] ?? null;
   const tabs = state.tabsByProfile[profileId] ?? [];
-  const mounted = liveTabs(state);
+  const mounted = useMemo(() => liveTabs(state), [state]);
 
   if (!NativeZenithWebView) {
     return (
@@ -53,7 +54,7 @@ export function WebCanvasMount({ bottomInset, topInset }: Props) {
         return (
           <View
             key={tab.id}
-            style={[StyleSheet.absoluteFill, { opacity: isActive ? 1 : 0 }]}
+            style={isActive ? styles.activeLayer : styles.hiddenLayer}
             pointerEvents={isActive ? 'auto' : 'none'}
           >
             <ZenithWebView
@@ -72,6 +73,14 @@ export function WebCanvasMount({ bottomInset, topInset }: Props) {
 }
 
 const styles = StyleSheet.create({
+  activeLayer: {
+    ...StyleSheet.absoluteFill,
+    opacity: 1,
+  },
+  hiddenLayer: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0,
+  },
   fallback: {
     flex: 1,
     alignItems: 'center',

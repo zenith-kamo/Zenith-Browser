@@ -118,11 +118,17 @@ final class ZenithHub: NSObject, ZenithLogSink, WKScriptMessageHandler, ZenithBr
     if #available(iOS 16.4, *) {
       tab.webView.isInspectable = options.inspectable
     }
-    let agent = options.effectiveUserAgent
-    tab.webView.customUserAgent = agent.isEmpty ? nil : agent
-    let mode: WKWebpagePreferences.ContentMode = options.desktopMode ? .desktop : .recommended
-    tab.webView.configuration.defaultWebpagePreferences.preferredContentMode = mode
-    if previous.desktopMode != options.desktopMode || previous.customUserAgent != options.customUserAgent {
+    let userAgentChanged = previous.customUserAgent != options.customUserAgent
+    let contentModeChanged = previous.desktopMode != options.desktopMode
+    if userAgentChanged {
+      let agent = options.effectiveUserAgent
+      tab.webView.customUserAgent = agent.isEmpty ? nil : agent
+    }
+    if contentModeChanged {
+      let mode: WKWebpagePreferences.ContentMode = options.desktopMode ? .desktop : .recommended
+      tab.webView.configuration.defaultWebpagePreferences.preferredContentMode = mode
+    }
+    if userAgentChanged || contentModeChanged {
       if tab.webView.url != nil {
         tab.webView.reload()
       }

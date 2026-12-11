@@ -22,8 +22,10 @@ jobs:
           cache: npm
 
       - name: Show build tools
+        id: toolchain
         run: |
           xcodebuild -version
+          echo "xcode-version=$(xcodebuild -version | awk '/^Xcode / { print $2; exit }')" >> "$GITHUB_OUTPUT"
           node --version
           npm --version
           pod --version
@@ -31,8 +33,25 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-cocoapods-${{ hashFiles('package-lock.json', 'app.json', 'modules/zenith-webview/**') }}
+          restore-keys: |
+            ${{ runner.os }}-cocoapods-
+
       - name: Generate the iOS project
         run: npx expo prebuild --platform ios --clean
+
+      - name: Cache Xcode build intermediates
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/DerivedData/Build/Intermediates.noindex
+          key: ${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode-version }}-${{ hashFiles('package-lock.json', 'app.json', 'ios/Podfile.lock', 'ios/Podfile.properties.json', 'modules/zenith-webview/**') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode-version }}-${{ hashFiles('package-lock.json', 'app.json', 'ios/Podfile.lock', 'ios/Podfile.properties.json') }}-
 
       - name: Build an unsigned iOS archive
         run: |

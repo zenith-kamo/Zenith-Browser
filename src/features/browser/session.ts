@@ -79,11 +79,12 @@ export function navigate(tabId: string, url: string): void {
   if (!owner) {
     return;
   }
+  const previousUrl = runtimeStore.getState().tabState[tabId]?.url || owner.url;
   const blank = !owner.url;
   tabActions.updateMeta(tabId, { url });
   engine.load(tabId, url);
   engine.setActiveTab(tabId);
-  if (owner.profileId !== PRIVATE_PROFILE_ID) {
+  if (url !== 'about:blank' && owner.profileId !== PRIVATE_PROFILE_ID && previousUrl !== url) {
     historyActions.record(owner.profileId, { url, title: owner.title });
   }
   if (blank) {

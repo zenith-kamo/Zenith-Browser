@@ -7,6 +7,7 @@ import { Row, RowGroup, SwitchRow } from '@/components/ui/rows';
 import { Symbol } from '@/components/ui/symbol';
 import { Radius, Spacing } from '@/constants/theme';
 import { engine } from '@/features/browser/engine';
+import { reconcileLiveTabs } from '@/features/browser/session';
 import {
   clearPrivateSessionData,
   downloadActions,
@@ -180,6 +181,7 @@ export default function SettingsScreen() {
             isLast
             onPress={() => {
               tabActions.closeAll(profileId);
+              reconcileLiveTabs();
               haptics.success();
             }}
           />

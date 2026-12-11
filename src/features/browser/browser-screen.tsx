@@ -7,7 +7,6 @@ import { haptics } from '@/components/ui/haptics';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Symbol } from '@/components/ui/symbol';
 import { Radius, Spacing } from '@/constants/theme';
-import { engine } from '@/features/browser/engine';
 import { NavPad } from '@/features/browser/nav-pad';
 import { PageMenu } from '@/features/browser/page-menu';
 import { navigate, newTab } from '@/features/browser/session';
@@ -129,7 +128,7 @@ export function BrowserScreen() {
       return;
     }
     haptics.tap();
-    engine.load(tab.id, 'about:blank');
+    navigate(tab.id, 'about:blank');
   };
 
   const deck = (

@@ -85,7 +85,7 @@ export function ProfileSwitcher({ visible, onClose }: Props) {
           onPress: () => {
             const { tabIds } = clearPrivateSessionData();
             for (const tabId of tabIds) {
-              engine.wipeTab(tabId);
+              engine.releaseTab(tabId);
             }
             void engine.clearProfileData(PRIVATE_PROFILE_ID);
             tabActions.clearClosed(PRIVATE_PROFILE_ID);
