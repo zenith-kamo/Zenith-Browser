@@ -9,6 +9,7 @@ import { buildTabOptions } from '@/features/browser/options';
 import { liveTabs } from '@/features/browser/session';
 import { Symbol } from '@/components/ui/symbol';
 import { FontSize, Spacing } from '@/constants/theme';
+import { isStartPageUrl } from '@/lib/url';
 import { ZenithWebView as NativeZenithWebView } from '@/native/zenith-webview';
 import { useAppState } from '@/store/store';
 import { useTheme } from '@/theme/use-theme';
@@ -20,19 +21,26 @@ type Props = {
   bottomInset: number;
   /** Space the page must leave empty at the top for the browser deck. */
   topInset: number;
+  /** True while the address bar or another overlay owns the screen instead of the page. */
+  covered: boolean;
 };
 
 /**
  * Hosts one native WKWebView per live tab. Only the selected tab is visible; the
  * others stay mounted so switching tabs is instant and keeps their scroll position.
  */
-export function WebCanvasMount({ bottomInset, topInset }: Props) {
+export function WebCanvasMount({ bottomInset, topInset, covered }: Props) {
   const { palette } = useTheme();
   const state = useAppState();
   const profileId = state.activeProfileId;
   const activeTabId = state.activeTabByProfile[profileId] ?? null;
   const tabs = state.tabsByProfile[profileId] ?? [];
   const mounted = useMemo(() => liveTabs(state), [state]);
+  // Only the selected tab paints. Keeping the other live views out of the compositor
+  // bounds their cost, and it stops a view that is re-creating itself (after the media
+  // process was killed) from flashing an empty page over the content on screen.
+  const shown = tabs.find((tab) => tab.id === activeTabId);
+  const showLayer = Boolean(shown) && !isStartPageUrl(shown?.url ?? '') && !covered;
 
   if (!NativeZenithWebView) {
     return (
@@ -46,25 +54,22 @@ export function WebCanvasMount({ bottomInset, topInset }: Props) {
     );
   }
 
-  // Inactive tabs leave the layout entirely: a fully transparent WKWebView would still
-  // composite, and it would cover the start page drawn on top of it.
   return (
-    <View style={styles.canvas} pointerEvents="none">
+    <View style={[styles.canvas, showLayer ? styles.layerOn : styles.layerOff]} pointerEvents="none">
       {mounted.map((tab) => {
         const isActive = tab.id === activeTabId;
-        const entity = tabs.find((item) => item.id === tab.id) ?? tab;
         return (
           <View
             key={tab.id}
-            style={isActive ? styles.activeLayer : styles.hiddenLayer}
-            pointerEvents={isActive ? 'auto' : 'none'}
+            style={isActive && showLayer ? styles.activeLayer : styles.hiddenLayer}
+            pointerEvents={isActive && showLayer ? 'auto' : 'none'}
           >
             <ZenithWebView
               style={StyleSheet.absoluteFill}
               tabId={tab.id}
               profileId={profileId}
-              active={isActive}
-              options={buildTabOptions(state, profileId, entity)}
+              active={isActive && showLayer}
+              options={buildTabOptions(state, profileId)}
               viewportTopInset={topInset}
               viewportBottomInset={bottomInset}
               bottomSwipeBarHeight={0}
@@ -79,6 +84,12 @@ export function WebCanvasMount({ bottomInset, topInset }: Props) {
 const styles = StyleSheet.create({
   canvas: {
     ...StyleSheet.absoluteFill,
+  },
+  layerOn: {
+    display: 'flex',
+  },
+  layerOff: {
+    display: 'none',
   },
   activeLayer: {
     ...StyleSheet.absoluteFill,

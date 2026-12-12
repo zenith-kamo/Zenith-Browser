@@ -15,6 +15,8 @@ struct ZenithTabState: Record {
   @Field var host: String = ""
   @Field var httpStatusCode: Int = 0
   @Field var activeTabId: String = ""
+  /// Increments whenever a response starts rendering; used by the stall watchdog.
+  @Field var stallWatch: Int = 0
 }
 
 struct ZenithFindResult: Record {
@@ -90,7 +92,6 @@ struct ZenithTabOptionsRecord: Record {
   @Field var inspectable: Bool = false
   @Field var geolocationPolicy: [String: String] = [:]
   @Field var popupPolicy: [String: String] = [:]
-  @Field var initialUrl: String = ""
 }
 
 enum ZenithError: LocalizedError {

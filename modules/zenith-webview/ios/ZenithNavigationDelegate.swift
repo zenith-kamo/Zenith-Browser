@@ -27,6 +27,8 @@ protocol ZenithBrowserTabHost: AnyObject {
   func startDownload(url: URL, in tab: ZenithBrowserTab)
   /// Copies the link's visible text (not the href) to the pasteboard.
   func copyLinkText(in tab: ZenithBrowserTab)
+  /// Marks "rendered but not finished"; if nothing moves for 20s JS offers a retry.
+  func armStallWatchdog(for tab: ZenithBrowserTab)
 }
 
 /// Navigation, UI and download delegate for one tab.
@@ -94,11 +96,14 @@ final class ZenithNavigationDelegate: NSObject, WKNavigationDelegate, WKUIDelega
     host?.scheduleState(for: tab)
   }
 
+  /// The response was accepted and rendering starts here — the last point of a load that
+  /// can still turn into a blank page, so JavaScript's stall watchdog re-arms from it.
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
     if let url = webView.url {
       tab?.lastURL = url.absoluteString
     }
     host?.scheduleState(for: tab)
+    host?.armStallWatchdog(for: tab)
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -131,9 +136,16 @@ final class ZenithNavigationDelegate: NSObject, WKNavigationDelegate, WKUIDelega
     host?.emitToast("ページを読み込めませんでした: \(error.localizedDescription)")
   }
 
+  /// WebKit killed the render process (usually memory pressure). The page would
+  /// otherwise stay blank, so it is loaded again and the user is told why.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     host?.emitToast("ページのプロセスが終了したため再読み込みしました。")
-    webView.reload()
+    let target = webView.url?.absoluteString ?? tab?.lastURL ?? ""
+    guard !target.isEmpty, !target.lowercased().hasPrefix("about:"), let tab else {
+      webView.reload()
+      return
+    }
+    tab.load(url: target)
   }
 
   func webView(

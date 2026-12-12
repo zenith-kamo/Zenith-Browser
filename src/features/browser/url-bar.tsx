@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { haptics } from '@/components/ui/haptics';
@@ -61,6 +61,13 @@ export function UrlBar({
       runtimeStore.set({ urlBarFocused: false });
     }
   };
+
+  // The keyboard covers the page, so the web view steps aside while the field is open.
+  useEffect(() => {
+    runtimeStore.set({ urlBarEditing: editing });
+  }, [editing]);
+
+  useEffect(() => () => runtimeStore.set({ urlBarEditing: false }), []);
 
   const commit = () => {
     const value = draft.trim();

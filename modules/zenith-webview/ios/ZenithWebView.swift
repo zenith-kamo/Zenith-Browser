@@ -13,7 +13,6 @@ struct ZenithTabOptions: Equatable {
   var inspectable: Bool = false
   var geolocationPolicy: [String: String] = [:]
   var popupPolicy: [String: String] = [:]
-  var initialUrl: String = ""
 
   init() {}
 
@@ -27,7 +26,6 @@ struct ZenithTabOptions: Equatable {
     inspectable = record.inspectable
     geolocationPolicy = record.geolocationPolicy
     popupPolicy = record.popupPolicy
-    initialUrl = record.initialUrl
   }
 
   /// Empty string means "let WebKit choose its default user agent".
@@ -45,7 +43,6 @@ public final class ZenithWebView: ExpoView {
   private var tabIdValue: String = ""
   private var profileIdValue: String = ""
   private var mountedTab: ZenithBrowserTab?
-  private var didLoadInitialUrl = false
   private var hasPendingLayout = false
 
   private let hub = ZenithHub.shared
@@ -116,16 +113,11 @@ public final class ZenithWebView: ExpoView {
     if mountedTab !== tab {
       mountedTab?.webView.removeFromSuperview()
       mountedTab = tab
-      didLoadInitialUrl = false
       attach(webView: tab.webView)
     }
+    // Navigation is owned by JavaScript (`loadUrl`). Loading again from the view would
+    // duplicate the request — one page finishing while the other still loads.
     hub.applyOptions(tabId: tabIdValue, options: options)
-    if !didLoadInitialUrl, options.initialUrl.zenithIsWebURL() {
-      didLoadInitialUrl = true
-      if tab.webView.url == nil {
-        tab.load(url: options.initialUrl)
-      }
-    }
   }
 
   private func attach(webView: WKWebView) {

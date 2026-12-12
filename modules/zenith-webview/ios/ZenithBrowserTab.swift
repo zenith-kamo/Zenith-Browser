@@ -36,6 +36,8 @@ final class ZenithBrowserTab: NSObject {
 
   private var observationTokens: [NSKeyValueObservation] = []
   private var pendingPermission: PendingPermission?
+  /// Set right before the last stall watchdog round; cleared when it fires.
+  private(set) var stallWatchRound: Int = 0
 
   init(tabId: String, profileId: String, webView: WKWebView) {
     self.tabId = tabId
@@ -176,6 +178,74 @@ final class ZenithBrowserTab: NSObject {
       javascriptAllowed(for: host)
   }
 
+  /// Called every time a response starts rendering. If the page then stops without ever
+  /// reporting "finished", the tab is either really finished (some pages keep a websocket
+  /// open forever) or blank because of it. JavaScript asks for a snapshot at that point,
+  /// and only shows the retry banner when the snapshot is empty.
+  func armStallWatchdog() {
+    stallWatchRound += 1
+    logger?.scheduleSnapshots(for: self)
+  }
+
+  /// Snapshot used to tell a fully rendered page from a blank one. WebKit reports
+  /// failures through the error argument, so only a successful image counts.
+  func snapshot(completion: @escaping (UIImage?) -> Void) {
+    guard webView.bounds.width > 0, webView.bounds.height > 0 else {
+      completion(nil)
+      return
+    }
+    let configuration = WKSnapshotConfiguration()
+    configuration.rect = webView.bounds
+    configuration.afterScreenUpdates = true
+    webView.takeSnapshot(with: configuration) { image, error in
+      completion(error == nil ? image : nil)
+    }
+  }
+
+  /// True when nothing is painted: a blank page, or one whose content process died.
+  /// Sampled on a coarse grid so the check costs almost nothing.
+  @MainActor
+  func isBlankSnapshot() async -> Bool {
+    let image: UIImage? = await withCheckedContinuation { continuation in
+      snapshot { continuation.resume(returning: $0) }
+    }
+    guard let image, let cgImage = image.cgImage else { return true }
+    let side = 24
+    var pixels = [UInt8](repeating: 0, count: side * side * 4)
+    let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+      guard let context = CGContext(
+        data: buffer.baseAddress,
+        width: side,
+        height: side,
+        bitsPerComponent: 8,
+        bytesPerRow: side * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      ) else {
+        return false
+      }
+      context.interpolationQuality = .none
+      context.draw(cgImage, in: CGRect(x: 0, y: 0, width: side, height: side))
+      return true
+    }
+    guard drawn else { return true }
+    var total = 0.0
+    var sumOfSquares = 0.0
+    for index in stride(from: 0, to: pixels.count, by: 4) {
+      let level =
+        0.299 * Double(pixels[index])
+        + 0.587 * Double(pixels[index + 1])
+        + 0.114 * Double(pixels[index + 2])
+      total += level
+      sumOfSquares += level * level
+    }
+    let samples = Double(side * side)
+    let mean = total / samples
+    let variance = max(0, sumOfSquares / samples - mean * mean)
+    // A uniform surface (a standard deviation under ~3 levels) carries no content.
+    return variance < 9
+  }
+
   /// Desktop mode is a page-level content mode; WebKit only applies it after a reload.
   func reloadWithContentMode(desktop: Bool) {
     let mode: WKWebpagePreferences.ContentMode = desktop ? .desktop : .recommended
@@ -247,4 +317,6 @@ protocol ZenithLogSink: AnyObject {
   func startDownload(url: URL, in tab: ZenithBrowserTab)
   func copyLinkText(in tab: ZenithBrowserTab)
   func emitToast(_ message: String)
+  /// Re-publishes state on the next two run loops so a `didCommit` is never missed.
+  func scheduleSnapshots(for tab: ZenithBrowserTab)
 }

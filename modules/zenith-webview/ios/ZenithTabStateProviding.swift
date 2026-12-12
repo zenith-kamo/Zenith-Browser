@@ -20,7 +20,8 @@ extension ZenithBrowserTab {
       progress: webView.isLoading ? max(0.02, min(1, webView.estimatedProgress)) : 0,
       secure: scheme == "https" || scheme == "wss",
       host: webView.url?.host?.lowercased() ?? "",
-      httpStatusCode: httpStatusCode
+      httpStatusCode: httpStatusCode,
+      stallWatch: stallWatchRound
     )
     let signature = [
       state.title,
@@ -31,6 +32,7 @@ extension ZenithBrowserTab {
       "\(state.canGoBack)",
       "\(state.canGoForward)",
       "\(state.httpStatusCode)",
+      "\(state.stallWatch)",
     ].joined(separator: "|")
     guard signature != lastStateSignature else { return }
     lastStateSignature = signature

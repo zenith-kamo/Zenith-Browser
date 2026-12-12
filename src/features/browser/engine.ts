@@ -57,6 +57,7 @@ export const engine = {
   certificate: (host: string) => callAsync('inspectCertificate', host),
   screenshot: (tabId: string) => callAsync('captureScreenshot', tabId),
   captureThumbnail: (tabId: string) => call('captureThumbnail', tabId),
+  isPageBlank: (tabId: string) => callAsync('isPageBlank', tabId),
   setInspectable: (tabId: string, enabled: boolean) => call('setInspectable', tabId, enabled),
   shareText: (text: string) => callAsync('shareText', text),
   shareURL: (url: string, title: string) => callAsync('shareURL', url, title),

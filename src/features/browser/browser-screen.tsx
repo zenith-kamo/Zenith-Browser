@@ -8,16 +8,20 @@ import { PressableScale } from '@/components/ui/pressable-scale';
 import { Symbol } from '@/components/ui/symbol';
 import { Radius, Spacing } from '@/constants/theme';
 import { NavPad } from '@/features/browser/nav-pad';
+import { engine } from '@/features/browser/engine';
 import { PageMenu } from '@/features/browser/page-menu';
 import { navigate, newTab } from '@/features/browser/session';
 import { FindBar, ReaderModeView, SecurityPanel, SourceView } from '@/features/browser/sheets';
 import { StartPage } from '@/features/browser/start-page';
+import { StallBanner } from '@/features/browser/stall-banner';
 import { UrlBar } from '@/features/browser/url-bar';
+import { useStallWatchdog } from '@/features/browser/use-stall-watchdog';
 import { TabsGrid } from '@/features/tabs/tabs-grid';
 import { WebCanvasMount } from '@/features/browser/web-canvas';
 import { isStartPageUrl } from '@/lib/url';
 import { runtimeStore, useRuntimeState } from '@/store/runtime';
 import { useAppState } from '@/store/store';
+import { profileActions } from '@/store/actions';
 import { getActiveTab, getProfile } from '@/store/selectors';
 import type { BrowserTab } from '@/store/types';
 import { useChromeLayout } from '@/theme/use-layout';
@@ -93,9 +97,10 @@ export function BrowserScreen() {
   const canGoBack = live?.canGoBack ?? false;
   const canGoForward = live?.canGoForward ?? false;
   const tabCount = (state.tabsByProfile[profileId] ?? []).length;
-  const startPage = !tab || isStartPageUrl(liveUrl);
+  const startPage = !tab || (isStartPageUrl(liveUrl) && !runtime.urlBarEditing);
   const sheet = runtime.sheet;
   const browsing = !startPage && !tab?.isSuspended;
+  const { stalledTabId, dismiss: dismissStall } = useStallWatchdog();
 
   // A deep link or a start-page shortcut hands an address to the active tab.
   useEffect(() => {
@@ -171,8 +176,8 @@ export function BrowserScreen() {
       <WebCanvasMount
         bottomInset={layout.webViewportBottomInset}
         topInset={layout.webViewportTopInset}
-      />
-      {startPage ? (
+        covered={runtime.urlBarEditing}
+      />      {startPage ? (
         <View style={StyleSheet.absoluteFill}>
           <StartPage
             tabId={tab?.id}
@@ -201,6 +206,23 @@ export function BrowserScreen() {
       ) : null}
 
       {deck}
+
+      {stalledTabId && tab && stalledTabId === tab.id ? (
+        <StallBanner
+          top={layout.kind === 'tablet' ? layout.webViewportTopInset + Spacing.two : layout.insets.top + 56}
+          onRetry={() => {
+            engine.reload(stalledTabId);
+            dismissStall();
+          }}
+          onRetryWithoutBlocking={() => {
+            profileActions.updateSettings(profileId, { contentBlocking: false });
+            engine.reload(stalledTabId);
+            runtimeStore.pushToast('コンテンツブロッカーをオフにして再読み込みします', 'info');
+            dismissStall();
+          }}
+          onDismiss={dismissStall}
+        />
+      ) : null}
 
       {sheetContent ? (
         <View

@@ -14,6 +14,8 @@ export type NativeTabState = {
   host: string;
   httpStatusCode: number;
   activeTabId: string;
+  /** Bumped natively whenever a response starts rendering. */
+  stallWatch?: number;
 };
 
 export type NativeDownloadEvent = {
@@ -124,7 +126,6 @@ export type NativeTabOptions = {
   inspectable: boolean;
   geolocationPolicy: Record<string, string>;
   popupPolicy: Record<string, string>;
-  initialUrl: string;
 };
 
 export type ZenithWebViewProps = {
@@ -162,6 +163,8 @@ export type ZenithNativeModule = {
   createPDF: (tabId: string, filename: string) => Promise<NativePDF>;
   captureScreenshot: (tabId: string) => Promise<string>;
   captureThumbnail: (tabId: string) => Promise<void>;
+  /** True when the visible part of the page paints nothing (blank or lost renderer). */
+  isPageBlank: (tabId: string) => Promise<boolean>;
   inspectCertificate: (host: string) => Promise<NativeCertificate>;
   find: (
     tabId: string,

@@ -12,7 +12,16 @@ export type TabRuntime = {
   host: string;
   httpStatusCode: number;
   updatedAt: number;
+  /** Epoch ms when the load that is running now started. */
+  loadStartedAt?: number;
+  /** Epoch ms of the last byte of progress WebKit reported. */
+  lastProgressAt?: number;
+  /** Bumped natively when a response starts rendering, even if progress never moves. */
+  stallWatch: number;
 };
+
+/** A load that has not moved for this long is treated as stalled. */
+export const STALL_TIMEOUT_MS = 20000;
 
 export type ReaderTarget = { tabId: string; url: string; title: string };
 
@@ -56,6 +65,8 @@ export type RuntimeState = {
   /** Address handed over by a deep link, consumed by the browser screen. */
   pendingUrl: string | null;
   urlBarFocused: boolean;
+  /** True while the address field is open; the page yields the screen to it. */
+  urlBarEditing: boolean;
 };
 
 const initialState: RuntimeState = {
@@ -72,6 +83,7 @@ const initialState: RuntimeState = {
   lastVisitedByProfile: {},
   pendingUrl: null,
   urlBarFocused: false,
+  urlBarEditing: false,
 };
 
 type Listener = () => void;
@@ -98,6 +110,7 @@ class RuntimeStore {
 
   setTabState(tabId: string, next: Partial<TabRuntime>): void {
     const current = this.state.tabState[tabId];
+    const now = Date.now();
     const merged: TabRuntime = {
       title: next.title ?? current?.title ?? '',
       url: next.url ?? current?.url ?? '',
@@ -109,8 +122,26 @@ class RuntimeStore {
       secure: next.secure ?? current?.secure ?? false,
       host: next.host ?? current?.host ?? '',
       httpStatusCode: next.httpStatusCode ?? current?.httpStatusCode ?? 0,
-      updatedAt: Date.now(),
+      updatedAt: now,
+      loadStartedAt: current?.loadStartedAt,
+      lastProgressAt: current?.lastProgressAt,
+      stallWatch: next.stallWatch ?? current?.stallWatch ?? 0,
     };
+    // A new address or a fresh load starts a new watchdog window; progress — or the
+    // native "rendering started" marker, which arrives even when progress never moves —
+    // resets the clock, so a slow but living page is never mistaken for a stalled one.
+    if (merged.isLoading) {
+      const previousProgress = current?.progress ?? 0;
+      const restarted = !current?.isLoading || merged.url !== current.url;
+      const advanced = next.progress !== undefined && next.progress > previousProgress + 0.001;
+      const rendering = (next.stallWatch ?? 0) !== (current?.stallWatch ?? 0);
+      if (restarted) {
+        merged.loadStartedAt = now;
+        merged.lastProgressAt = now;
+      } else if (advanced || rendering) {
+        merged.lastProgressAt = now;
+      }
+    }
     this.set({ tabState: { ...this.state.tabState, [tabId]: merged } });
   }
 

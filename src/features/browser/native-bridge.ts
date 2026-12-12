@@ -37,6 +37,7 @@ function handleState(payload: NativeTabState): void {
     secure: payload.secure,
     host: payload.host,
     httpStatusCode: payload.httpStatusCode,
+    stallWatch: payload.stallWatch,
   });
   tabActions.updateMeta(payload.tabId, {
     title: payload.title,

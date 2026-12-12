@@ -211,6 +211,16 @@ final class ZenithHub: NSObject, ZenithLogSink, WKScriptMessageHandler, ZenithBr
     }
   }
 
+  /// Publishes right away and once more after the current run loop, so the moment a
+  /// response starts rendering always reaches JavaScript even if a snapshot was taken
+  /// just before it.
+  func scheduleSnapshots(for tab: ZenithBrowserTab) {
+    tab.publishState()
+    DispatchQueue.main.async { [weak tab] in
+      tab?.publishState()
+    }
+  }
+
   func emitState(_ state: ZenithTabState) {
     var payload: [String: Any] = state.toDictionary(appContext: nil)
     payload["activeTabId"] = activeTabId
@@ -352,6 +362,10 @@ extension ZenithHub {
 
   func emitExternalScheme(tab: ZenithBrowserTab, url: URL) {
     send("onExternalScheme", ["tabId": tab.tabId, "url": url.absoluteString, "scheme": url.scheme ?? ""])
+  }
+
+  func armStallWatchdog(for tab: ZenithBrowserTab) {
+    tab.armStallWatchdog()
   }
 
   func emitToast(_ message: String) {

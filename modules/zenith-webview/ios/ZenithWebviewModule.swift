@@ -109,6 +109,11 @@ public final class ZenithWebviewModule: Module {
     AsyncFunction("captureThumbnail") { (tabId: String) in
       await ZenithThumbnailCache.shared.refresh(tabId: tabId)
     }
+    AsyncFunction("isPageBlank") { (tabId: String) -> Bool in
+      let tab = await MainActor.run { ZenithHub.shared.tab(id: tabId) }
+      guard let tab else { return true }
+      return await tab.isBlankSnapshot()
+    }
     AsyncFunction("inspectCertificate") { (host: String) -> [String: Any] in
       let certificate = try await ZenithPageTools.certificateInfo(host: host)
       return certificate.toDictionary(appContext: nil)
